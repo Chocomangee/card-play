@@ -44,6 +44,30 @@ function play(src){
   return new Promise(ok=>{const f=()=>{au.onended=au.onerror=null;if(stopWait===f)stopWait=null;ok(my===seq)};stopWait=f;au.onended=au.onerror=f;const p=au.play();if(p)p.catch(f)});
 }
 
+/* ---- 학습 이력: 이 기기 안에만 남아요 ---- */
+function note(kind,n){
+  const g=load('log',{}),k=dayKey(),d=g[k]||(g[k]={v:[],r:0,ok:0,no:0,q:0});
+  if(kind==='v'){if(!d.v.includes(n))d.v.push(n)}else d[kind]++;
+  save('log',g);
+  if(n&&kind!=='q'){const s=load('stat',{}),c=s[n]||(s[n]={v:0,r:0,ok:0,no:0});c[kind]++;save('stat',s)}
+}
+function history(){
+  const g=load('log',{}),s=load('stat',{}),met=new Set(load('met',[])),st=load('stamps',[]),box=$('hist');box.innerHTML='';
+  const days=[...new Set([...Object.keys(g),...st])].sort((a,b)=>new Date(b.replace(/-/g,'/'))-new Date(a.replace(/-/g,'/')));
+  const sum=k=>Object.values(g).reduce((a,d)=>a+d[k],0),ok=sum('ok'),all=ok+sum('no');
+  box.append(el('div','nums',[['만난 카드',`${[...met].filter(n=>meta.has(n)).length} / ${meta.size}장`],['한 번에 맞힘',all?`${ok} / ${all}문제`:'아직 없어요'],['따라 말하기',sum('r')+'번'],['모은 도장',st.length+'개']].map(([a,b])=>`<div>${a}<b>${b}</b></div>`).join('')));
+  box.append(el('h4','','날짜별'));
+  if(!days.length)box.append(el('p','','아직 기록이 없어요.'));
+  else{const w=el('div','scroll'),t=el('table');t.innerHTML='<tr><th>날짜</th><th>본 카드</th><th>오늘의 카드</th><th>한 번에 맞힘</th><th>끝낸 찾기</th><th>따라 말하기</th></tr>'+days.slice(0,30).map(k=>{const d=g[k]||{v:[],r:0,ok:0,no:0,q:0},[,m,x]=k.split('-');return `<tr><td>${m}월 ${x}일</td><td>${g[k]?d.v.length+'장':'-'}</td><td>${st.includes(k)?'다 했어요':'-'}</td><td>${d.ok+d.no?`${d.ok} / ${d.ok+d.no}`:'-'}</td><td>${d.q?d.q+'번':'-'}</td><td>${d.r?d.r+'번':'-'}</td></tr>`}).join('');w.append(t);box.append(w)}
+  box.append(el('h4','','다시 보면 좋은 카드'));
+  const hard=Object.entries(s).filter(([n,c])=>c.no&&meta.has(+n)).sort((a,b)=>b[1].no-a[1].no||a[1].ok-b[1].ok).slice(0,12);
+  if(!hard.length)box.append(el('p','','찾기에서 틀린 카드가 여기에 모여요.'));
+  else{const w=el('div','hard');for(const [n,c] of hard){const b=el('div');b.textContent=`${n}번 ${meta.get(+n).w}`;b.append(el('small','',`틀림 ${c.no}번, 맞힘 ${c.ok}번`));w.append(b)}box.append(w)}
+  box.append(el('h4','','단계별로 만난 카드'));
+  const by={};for(const m of meta.values()){const x=by[m.l]||(by[m.l]={a:0,m:0,c:deckOf(m.n)});x.a++;if(met.has(m.n))x.m++}
+  const w=el('div','bars');for(const l of Object.keys(by).map(Number).sort((a,b)=>a-b)){const x=by[l],r=el('div','',`<span>${x.c.k} ${l>12?'졸업':l+'단계'}</span><i><u style="width:${x.m/x.a*100}%;background:${x.c.c}"></u></i><span>${x.m} / ${x.a}</span>`);w.append(r)}box.append(w);
+}
+
 /* ---- 처음 화면 ---- */
 let page='home',deck=null;
 function el(tag,cls,html){const e=document.createElement(tag);if(cls)e.className=cls;if(html!==undefined)e.innerHTML=html;return e}
@@ -85,25 +109,26 @@ function levels(d){
 $('back').onclick=home;
 
 /* ---- 카드 보기 ---- */
-let list=[],at=0,isToday=false,level=null,cur=null,si=0,picUrl='',busy=0;
+let list=[],at=0,isToday=false,level=null,cur=null,si=0,heard=0,picUrl='',busy=0;
 function openStage(quiz){$('stage').classList.add('on');$('view').style.display=quiz?'none':'contents';$('quiz').hidden=!quiz;$('flag').hidden=quiz||!load('check',false)}
 function startCards(l,i,today,lv){list=l;isToday=today;level=lv||null;openStage(false);show(Math.min(i,l.length-1))}
 async function show(i){
   stopRec(true);hush();$('again').hidden=true;$('msg').textContent='';mine=null;
   at=i;const n=list[i],my=++busy,d=await getData(n);if(my!==busy||!d)return;
-  cur=d;si=0;$('stage').style.setProperty('--deck',deckOf(n).c);
+  cur=d;si=0;heard=0;$('stage').style.setProperty('--deck',isToday?'#5b45c9':deckOf(n).c);
   if(picUrl)URL.revokeObjectURL(picUrl);picUrl=URL.createObjectURL(new Blob([d.i],{type:'image/jpeg'}));
   $('pic').src=picUrl;$('pic').alt=meta.get(n).w||'이야기 카드';
-  $('pos').textContent=`${i+1} / ${list.length}`;$('prev').disabled=i===0;$('next').disabled=i===list.length-1&&!isToday;
+  $('pos').textContent=`${isToday?'오늘의 카드':deckOf(n).k+' '+(meta.get(n).l>12?'졸업 카드':meta.get(n).l+'단계')}  ${i+1} / ${list.length}`;$('prev').disabled=i===0;$('next').disabled=i===list.length-1&&!isToday;
   $('dots').innerHTML=d.s.map(()=>'<i></i>').join('');flagLook();
   if(level){const a=load('at',{});a[level]=i;save('at',a)}
   if(isToday){const t=todayState();if(!t.seen.includes(n)){t.seen.push(n);save('today',t)}}
   const met=load('met',[]);if(!met.includes(n)){met.push(n);save('met',met)}
+  note('v',n);
   sound();
 }
 async function sound(){
   if(!cur||!cur.s.length||recorder)return;
-  const k=si;si=(si+1)%cur.s.length;[...$('dots').children].forEach((x,j)=>x.classList.toggle('on',j===k));
+  const k=si;heard=k;si=(si+1)%cur.s.length;[...$('dots').children].forEach((x,j)=>x.classList.toggle('on',j===k));
   $('card').classList.add('say');const p=play(cur.s[k]),my=seq;await p;if(my===seq)$('card').classList.remove('say');
 }
 function step(d){
@@ -122,14 +147,21 @@ $('stage').addEventListener('pointerup',e=>{if(sx===null)return;const d=e.client
 $('card').style.touchAction='pan-y';
 $('card').onclick=()=>{if(!swiped)sound()};
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
-function quit(){busy++;stopRec(true);hush();cur=null;quizOn=0;$('stage').classList.remove('on');deck?levels(deck):home()}
-$('quit').onclick=quit;
+/* 화면이 바뀐 직후의 연속 터치가 뒤 화면 버튼을 누르지 않게 */
+let calm=0;$('main').addEventListener('click',e=>{if(Date.now()<calm){e.stopPropagation();e.preventDefault()}},true);
+function quit(){calm=Date.now()+700;busy++;stopRec(true);hush();cur=null;quizOn=0;$('stage').classList.remove('on');deck?levels(deck):home()}
+/* 오늘의 카드는 실수로 닫히지 않게 두 번 눌러야 끝나요 */
+let quitT=0;
+const quitLook=on=>{clearTimeout(quitT);quitT=0;$('quit').textContent=on?'한 번 더 누르면 끝나요':'← 그만하기'};
+$('quit').onclick=()=>{if(isToday&&$('quiz').hidden&&!quitT){quitLook(true);quitT=setTimeout(()=>quitLook(false),3000);return}quitLook(false);quit()};
 let popThen=null;
 function pop(t,f){$('popt').textContent=t;popThen=f;$('pop').classList.add('on')}
 $('popb').onclick=()=>{$('pop').classList.remove('on');const f=popThen;popThen=null;if(f)f()};
 
 /* ---- 따라 말하기: 녹음은 메모리에만 두고 카드를 넘기면 버려요 ---- */
 let recorder=null,stream=null,mine=null,recT=0,asking=false;
+/* 녹음 시간: 카드 소리(192kbps)의 2배 + 8초, 최소 15초, 최대 60초 */
+const recSec=b=>Math.min(60,Math.max(15,Math.round((b?b.byteLength/24000:0)*2+8)));
 function micLook(on){$('mic').classList.toggle('rec',on);$('mict').textContent=on?'다 말했어요':'따라 말하기'}
 function stopRec(drop){if(recorder){recorder.drop=drop;clearTimeout(recT);if(recorder.state!=='inactive')recorder.stop()}}
 $('mic').onclick=async()=>{
@@ -146,21 +178,21 @@ $('mic').onclick=async()=>{
     s.getTracks().forEach(t=>t.stop());recorder=null;micLook(false);
     if(r.drop||cur!==card)return;
     if(!parts.length){$('msg').textContent='다시 한번 말해 볼까요?';return}
-    mine=new Blob(parts,{type:r.mimeType||type||'audio/mp4'});$('again').hidden=false;compare(card);
+    mine=new Blob(parts,{type:r.mimeType||type||'audio/mp4'});$('again').hidden=false;note('r',card.n);compare(card);
   };
-  r.start();micLook(true);$('msg').textContent='말해 보세요!';recT=setTimeout(()=>stopRec(false),7000);
+  r.start();micLook(true);$('msg').textContent='말해 보세요!';recT=setTimeout(()=>stopRec(false),recSec(card.s[heard])*1000);
 };
 async function compare(card){
   const b=mine;if(!b)return;
-  if(card.s.length){$('msg').textContent='카드 소리';if(!await play(card.s[0])||cur!==card)return}
+  if(card.s.length){$('msg').textContent='카드 소리';if(!await play(card.s[heard])||cur!==card)return}
   $('msg').textContent='내 목소리';if(!await play(b)||cur!==card)return;
   $('msg').textContent='⭐ 잘 말했어요!';
 }
 $('again').onclick=()=>{if(cur&&!recorder)compare(cur)};
 
 /* ---- 듣고 찾기 ---- */
-let quizOn=0,qs=[],qi=0,ans=null,ansData=null,locked=false,pool=[];
-function startQuiz(cs){pool=cs;qs=shuffle(cs).slice(0,8);qi=0;quizOn=Date.now();openStage(true);$('stage').style.setProperty('--deck',deck.c);nextQ()}
+let first=0,tried=false,quizOn=0,qs=[],qi=0,ans=null,ansData=null,locked=false,pool=[];
+function startQuiz(cs){pool=cs;qs=shuffle(cs).slice(0,8);qi=0;first=0;quizOn=Date.now();openStage(true);$('stage').style.setProperty('--deck',deck.c);nextQ()}
 const tok=m=>m.w.split(' ').map(w=>w.replace(/(ies|es|s)$/,''));
 async function drawCard(cv,m,d,hide){
   const im=new Image(),u=URL.createObjectURL(new Blob([d.i],{type:'image/jpeg'}));im.src=u;await im.decode();
@@ -169,8 +201,8 @@ async function drawCard(cv,m,d,hide){
 }
 async function nextQ(){
   const my=quizOn;if(!my)return;
-  if(qi>=qs.length){hush();pop(`${qs.length}개를 모두 찾았어요!`,quit);return}
-  ans=qs[qi];const used=new Set(tok(ans)),o=[ans];
+  if(qi>=qs.length){hush();note('q');const right=first;pop(`${qs.length}개를 모두 찾았어요! 한 번에 맞힌 건 ${right}개`,quit);return}
+  tried=false;ans=qs[qi];const used=new Set(tok(ans)),o=[ans];
   for(const c of shuffle(pool)){if(o.length>3)break;if(tok(c).some(w=>used.has(w)))continue;tok(c).forEach(w=>used.add(w));o.push(c)}
   $('pos').textContent=`${qi+1} / ${qs.length}`;const box=$('opts');box.innerHTML='';locked=true;
   const mix=shuffle(o),ds=await Promise.all(mix.map(c=>getData(c.n)));if(my!==quizOn)return;
@@ -179,6 +211,7 @@ async function nextQ(){
     await drawCard(cv,m,d,true);if(my!==quizOn)return;box.append(b);if(m===ans)ansData=d;
     b.onclick=async()=>{
       if(locked)return;
+      if(!tried){tried=true;note(m===ans?'ok':'no',ans.n);if(m===ans)first++}
       if(m===ans){locked=true;b.classList.add('yes');await drawCard(cv,m,d,false);await play(d.s[0]);if(my!==quizOn)return;await new Promise(r=>setTimeout(r,500));if(my!==quizOn)return;qi++;nextQ()}
       else{b.classList.add('no');b.disabled=true;await drawCard(cv,m,d,false);if(await play(d.s[0])&&my===quizOn&&!locked)play(ansData.s[0])}
     };
@@ -204,6 +237,7 @@ async function sheet(){
   if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();t+=`<br>쓰는 공간 약 ${Math.round((e.usage||0)/1048576)}MB`}
   $('info').innerHTML=t;$('wipe').hidden=!meta.size;$('wipe').textContent='카드 모두 지우기';wipeSure=false;
   $('chk').textContent=load('check',false)?'켜짐 (누르면 꺼요)':'꺼짐 (누르면 켜요)';
+  history();
   const f=load('flags',[]).sort((a,b)=>a-b);$('flags').textContent=f.length?'표시한 카드: '+f.map(n=>n+'번').join(', '):'표시한 카드가 없어요.';$('fclr').hidden=!f.length;
 }
 $('shut').onclick=()=>{if(adding)return;$('sheet').classList.remove('on');deck?levels(deck):home()};

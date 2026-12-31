@@ -83,6 +83,20 @@ main{padding:8px 24px calc(28px + env(safe-area-inset-bottom));max-width:1180px;
 #sheet.on{display:block}
 .panel{background:#fff;border-radius:24px;padding:20px 24px;margin:0 auto 16px;max-width:760px;font-size:17px;line-height:1.65}
 .panel h3{margin:0 0 6px;font-size:20px}
+#hist h4{margin:22px 0 8px;font-size:17px}
+#hist p{margin:0}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:8px}
+.nums div{background:var(--bg);border-radius:16px;padding:12px 14px;font-size:15px}
+.nums b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+#hist table{width:100%;border-collapse:collapse;font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#hist th,#hist td{text-align:left;padding:9px 10px 9px 0;border-bottom:1px solid var(--soft)}
+.hard{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+.hard div{background:var(--bg);border-radius:14px;padding:10px 14px;font-weight:700}
+.hard small{display:block;font-weight:500;font-size:14px}
+.bars div{display:grid;grid-template-columns:96px 1fr 74px;gap:12px;align-items:center;padding:4px 0;font-size:15px;font-variant-numeric:tabular-nums}
+.bars i{height:12px;border-radius:6px;background:var(--soft);overflow:hidden}
+.bars u{display:block;height:100%}
 progress{width:100%;height:18px;accent-color:var(--act)}
 .bad{color:#b4233f;font-weight:700;min-height:44px}
 #gate{z-index:50;align-items:center;justify-content:center;background:#2b2459cc}
@@ -109,6 +123,7 @@ progress{width:100%;height:18px;accent-color:var(--act)}
 </section>
 <div id="pop"><div><svg viewBox="0 0 100 100"><path d="M50 6c7 0 10 9 16 12s16-1 20 5-3 14-3 21 9 13 7 20-12 6-17 11-5 16-12 18-10-6-18-6-13 7-20 4-4-13-8-19-14-8-14-15 9-10 12-16-2-16 4-20 13 3 20 0S43 6 50 6z" fill="#ffb52e"/><circle cx="38" cy="46" r="4.5" fill="#2b2459"/><circle cx="62" cy="46" r="4.5" fill="#2b2459"/><path d="M35 58c8 12 22 12 30 0" fill="none" stroke="#2b2459" stroke-width="5" stroke-linecap="round"/></svg><span id="popt"></span><br><button class="go" id="popb">좋아요</button></div></div>
 <div id="sheet"><header><button class="pill" id="shut">← 닫기</button><h1>부모 설정</h1></header><main>
+<div class="panel"><h3>학습 이력</h3><div id="hist"></div></div>
 <div class="panel"><h3>카드 담기</h3><b>카드묶음_….cards</b> 파일을 골라 주세요. 여러 개를 한꺼번에 골라도 돼요. 담는 동안 화면을 켜 두세요.<br><button class="go" id="add">카드 파일 고르기</button><input type="file" id="file" multiple hidden><div id="prog" aria-live="polite"></div></div>
 <div class="panel"><h3>담긴 카드</h3><div id="info"></div><button class="bad" id="wipe">카드 모두 지우기</button></div>
 <div class="panel"><h3>소리 확인</h3>켜 두면 카드 화면에 "소리가 이상해요" 버튼이 나와요. 누른 카드 번호가 여기에 모여요.<br><button class="pill" id="chk" style="background:var(--soft);margin:10px 0"></button><div id="flags"></div><button class="bad" id="fclr">표시 모두 지우기</button></div>
