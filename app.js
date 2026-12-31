@@ -47,21 +47,22 @@ function play(src){
 /* ---- 학습 이력: 이 기기 안에만 남아요 ---- */
 function note(kind,n){
   const g=load('log',{}),k=dayKey(),d=g[k]||(g[k]={v:[],r:0,ok:0,no:0,q:0});
-  if(kind==='v'){if(!d.v.includes(n))d.v.push(n)}else d[kind]++;
+  if(kind==='v'){if(!d.v.includes(n))d.v.push(n)}else d[kind]=(d[kind]||0)+1;
   save('log',g);
-  if(n&&kind!=='q'){const s=load('stat',{}),c=s[n]||(s[n]={v:0,r:0,ok:0,no:0});c[kind]++;save('stat',s)}
+  if(kind==='xo'||kind==='xn')kind=kind==='xo'?'ok':'no';
+  if(n&&['v','r','ok','no'].includes(kind)){const s=load('stat',{}),c=s[n]||(s[n]={v:0,r:0,ok:0,no:0});c[kind]++;save('stat',s)}
 }
 function history(){
   const g=load('log',{}),s=load('stat',{}),met=new Set(load('met',[])),st=load('stamps',[]),box=$('hist');box.innerHTML='';
   const days=[...new Set([...Object.keys(g),...st])].sort((a,b)=>new Date(b.replace(/-/g,'/'))-new Date(a.replace(/-/g,'/')));
-  const sum=k=>Object.values(g).reduce((a,d)=>a+d[k],0),ok=sum('ok'),all=ok+sum('no');
-  box.append(el('div','nums',[['만난 카드',`${[...met].filter(n=>meta.has(n)).length} / ${meta.size}장`],['한 번에 맞힘',all?`${ok} / ${all}문제`:'아직 없어요'],['따라 말하기',sum('r')+'번'],['모은 도장',st.length+'개']].map(([a,b])=>`<div>${a}<b>${b}</b></div>`).join('')));
+  const sum=k=>Object.values(g).reduce((a,d)=>a+(d[k]||0),0),ok=sum('ok'),all=ok+sum('no'),xo=sum('xo'),xa=xo+sum('xn');
+  box.append(el('div','nums',[['만난 카드',`${[...met].filter(n=>meta.has(n)).length} / ${meta.size}장`],['듣고 찾기',all?`${ok} / ${all}문제`:'아직 없어요'],['맞아! 아니야!',xa?`${xo} / ${xa}문제`:'아직 없어요'],['퀴즈쇼 대답',sum('s')+'번'],['따라 말하기',sum('r')+'번'],['모은 도장',st.length+'개']].map(([a,b])=>`<div>${a}<b>${b}</b></div>`).join('')));
   box.append(el('h4','','날짜별'));
   if(!days.length)box.append(el('p','','아직 기록이 없어요.'));
-  else{const w=el('div','scroll'),t=el('table');t.innerHTML='<tr><th>날짜</th><th>본 카드</th><th>오늘의 카드</th><th>한 번에 맞힘</th><th>끝낸 찾기</th><th>따라 말하기</th></tr>'+days.slice(0,30).map(k=>{const d=g[k]||{v:[],r:0,ok:0,no:0,q:0},[,m,x]=k.split('-');return `<tr><td>${m}월 ${x}일</td><td>${g[k]?d.v.length+'장':'-'}</td><td>${st.includes(k)?'다 했어요':'-'}</td><td>${d.ok+d.no?`${d.ok} / ${d.ok+d.no}`:'-'}</td><td>${d.q?d.q+'번':'-'}</td><td>${d.r?d.r+'번':'-'}</td></tr>`}).join('');w.append(t);box.append(w)}
+  else{const w=el('div','scroll'),t=el('table');t.innerHTML='<tr><th>날짜</th><th>본 카드</th><th>오늘의 카드</th><th>듣고 찾기</th><th>맞아! 아니야!</th><th>퀴즈쇼</th><th>따라 말하기</th></tr>'+days.slice(0,30).map(k=>{const d=g[k]||{v:[],r:0,ok:0,no:0,q:0},[,m,x]=k.split('-');return `<tr><td>${m}월 ${x}일</td><td>${g[k]?d.v.length+'장':'-'}</td><td>${st.includes(k)?'다 했어요':'-'}</td><td>${d.ok+d.no?`${d.ok} / ${d.ok+d.no}`:'-'}</td><td>${(d.xo||0)+(d.xn||0)?`${d.xo||0} / ${(d.xo||0)+(d.xn||0)}`:'-'}</td><td>${d.s?d.s+'번':'-'}</td><td>${d.r?d.r+'번':'-'}</td></tr>`}).join('');w.append(t);box.append(w)}
   box.append(el('h4','','다시 보면 좋은 카드'));
   const hard=Object.entries(s).filter(([n,c])=>c.no&&meta.has(+n)).sort((a,b)=>b[1].no-a[1].no||a[1].ok-b[1].ok).slice(0,12);
-  if(!hard.length)box.append(el('p','','찾기에서 틀린 카드가 여기에 모여요.'));
+  if(!hard.length)box.append(el('p','','놀이에서 틀린 카드가 여기에 모여요.'));
   else{const w=el('div','hard');for(const [n,c] of hard){const b=el('div');b.textContent=`${n}번 ${meta.get(+n).w}`;b.append(el('small','',`틀림 ${c.no}번, 맞힘 ${c.ok}번`));w.append(b)}box.append(w)}
   box.append(el('h4','','단계별로 만난 카드'));
   const by={};for(const m of meta.values()){const x=by[m.l]||(by[m.l]={a:0,m:0,c:deckOf(m.n)});x.a++;if(met.has(m.n))x.m++}
@@ -95,23 +96,24 @@ function home(){
 const quizable=m=>m.b.length&&m.c&&m.w&&m.b.every(b=>b[3]<=48);
 function levels(d){
   page='levels';deck=d;$('back').hidden=false;$('title').textContent=d.k+' 카드';
-  const m=$('main');m.innerHTML='';const g=el('div','lvs'),by=new Map();
+  const m=$('main');m.innerHTML='';const g=el('div','lvs'),by=new Map(),ox=el('button','today','<span style="flex:1"><b>맞아! 아니야!</b>질문을 듣고 O나 X를 눌러요</span><i class="o">O</i><i class="x">X</i>');
+  ox.disabled=!oxList(d).length;ox.onclick=()=>startOx(d);m.append(ox);
   for(const c of [...meta.values()].filter(c=>deckOf(c.n)===d).sort((a,b)=>a.n-b.n)){if(!by.has(c.l))by.set(c.l,[]);by.get(c.l).push(c)}
   for(const [l,cs] of by){
     const x=el('div','lvb',`<h2>${l>12?'졸업 카드':l+'단계'}</h2><p>${cs.length}장</p>`),w=el('div','two');
     const a=el('button','lv','카드 보기'),q=el('button','lv q','듣고 찾기');a.style.setProperty('--c',d.c);a.style.setProperty('--t',d.t);
     a.onclick=()=>startCards(cs.map(c=>c.n),load('at',{})[l]||0,false,l);
     q.disabled=cs.filter(quizable).length<4;q.onclick=()=>startQuiz(cs.filter(quizable));
-    w.append(a,q);x.append(w);g.append(x);
+    const z=el('button','lv s','퀴즈쇼'),zs=showList(cs);z.disabled=!zs.length;z.onclick=()=>startShow(zs);w.append(a,q,z);x.append(w);g.append(x);
   }
   m.append(g);window.scrollTo(0,0);
 }
 $('back').onclick=home;
 
 /* ---- 카드 보기 ---- */
-let list=[],at=0,isToday=false,level=null,cur=null,si=0,heard=0,picUrl='',busy=0;
-function openStage(quiz){$('stage').classList.add('on');$('view').style.display=quiz?'none':'contents';$('quiz').hidden=!quiz;$('flag').hidden=quiz||!load('check',false)}
-function startCards(l,i,today,lv){list=l;isToday=today;level=lv||null;openStage(false);show(Math.min(i,l.length-1))}
+let mode='view',list=[],at=0,isToday=false,level=null,cur=null,si=0,heard=0,picUrl='',busy=0;
+function openStage(md){mode=md;$('stage').classList.add('on');$('view').style.display=md==='view'?'contents':'none';$('quiz').hidden=md!=='quiz';$('talk').hidden=md!=='talk';$('flag').hidden=md!=='view'||!load('check',false)}
+function startCards(l,i,today,lv){list=l;isToday=today;level=lv||null;openStage('view');show(Math.min(i,l.length-1))}
 async function show(i){
   stopRec(true);hush();$('again').hidden=true;$('msg').textContent='';mine=null;
   at=i;const n=list[i],my=++busy,d=await getData(n);if(my!==busy||!d)return;
@@ -142,7 +144,7 @@ function finishToday(){
   pop(`오늘 카드 끝! 도장 ${load('stamps',[]).length}개 모았어요`,quit);
 }
 let swiped=false,sx=null;
-$('stage').addEventListener('pointerdown',e=>{sx=$('quiz').hidden&&!e.target.closest('.foot,header,.arr')?e.clientX:null;swiped=false});
+$('stage').addEventListener('pointerdown',e=>{sx=mode==='view'&&!e.target.closest('.foot,header,.arr')?e.clientX:null;swiped=false});
 $('stage').addEventListener('pointerup',e=>{if(sx===null)return;const d=e.clientX-sx;sx=null;if(Math.abs(d)>60){swiped=true;setTimeout(()=>swiped=false,60);step(d<0?1:-1)}});
 $('card').style.touchAction='pan-y';
 $('card').onclick=()=>{if(!swiped)sound()};
@@ -153,7 +155,7 @@ function quit(){calm=Date.now()+700;busy++;stopRec(true);hush();cur=null;quizOn=
 /* 오늘의 카드는 실수로 닫히지 않게 두 번 눌러야 끝나요 */
 let quitT=0;
 const quitLook=on=>{clearTimeout(quitT);quitT=0;$('quit').textContent=on?'한 번 더 누르면 끝나요':'← 그만하기'};
-$('quit').onclick=()=>{if(isToday&&$('quiz').hidden&&!quitT){quitLook(true);quitT=setTimeout(()=>quitLook(false),3000);return}quitLook(false);quit()};
+$('quit').onclick=()=>{if(isToday&&mode==='view'&&!quitT){quitLook(true);quitT=setTimeout(()=>quitLook(false),3000);return}quitLook(false);quit()};
 let popThen=null;
 function pop(t,f){$('popt').textContent=t;popThen=f;$('pop').classList.add('on')}
 $('popb').onclick=()=>{$('pop').classList.remove('on');const f=popThen;popThen=null;if(f)f()};
@@ -192,7 +194,7 @@ $('again').onclick=()=>{if(cur&&!recorder)compare(cur)};
 
 /* ---- 듣고 찾기 ---- */
 let first=0,tried=false,quizOn=0,qs=[],qi=0,ans=null,ansData=null,locked=false,pool=[];
-function startQuiz(cs){pool=cs;qs=shuffle(cs).slice(0,8);qi=0;first=0;quizOn=Date.now();openStage(true);$('stage').style.setProperty('--deck',deck.c);nextQ()}
+function startQuiz(cs){pool=cs;qs=shuffle(cs).slice(0,8);qi=0;first=0;quizOn=Date.now();openStage('quiz');$('stage').style.setProperty('--deck',deck.c);nextQ()}
 const tok=m=>m.w.split(' ').map(w=>w.replace(/(ies|es|s)$/,''));
 async function drawCard(cv,m,d,hide){
   const im=new Image(),u=URL.createObjectURL(new Blob([d.i],{type:'image/jpeg'}));im.src=u;await im.decode();
@@ -219,6 +221,65 @@ async function nextQ(){
   locked=false;play(ansData.s[0]);
 }
 $('hear').onclick=()=>{if(ansData&&!locked)play(ansData.s[0])};
+
+/* ---- 질문 놀이: 질문 뒤에서 소리를 멈추고, 대답한 다음 이어서 들려줘요 ---- */
+const asks=(cs,f)=>cs.flatMap(m=>(QA[m.n]||[]).filter(a=>a[0]<m.c&&f(a)).map(a=>({m,a})));
+const onePer=(l,n,used=new Set())=>{const o=[];for(const x of shuffle(l)){if(o.length>=n)break;if(used.has(x.m.n))continue;used.add(x.m.n);o.push(x)}return o};
+const showList=cs=>asks(cs,()=>true);
+const oxList=d=>asks([...meta.values()].filter(m=>deckOf(m.n)===d),a=>a[3]);
+let tq=[],ti=0,isOx=false,tcur=null,tdata=null,tst='',tright=0;
+function startTalk(l,ox){tq=l;ti=0;tright=0;isOx=ox;isToday=false;quizOn=Date.now()+Math.random();openStage('talk');$('stage').style.setProperty('--deck',deck.c);$('stars').innerHTML=l.map(()=>'<i></i>').join('');nextTalk()}
+const startShow=zs=>startTalk(onePer(zs,8),false);
+/* O와 X가 반반 나오게: 모자라면 다른 색 카드에서 빌려와요 */
+function startOx(d){
+  const mineL=oxList(d),rest=asks([...meta.values()].filter(m=>deckOf(m.n)!==d),a=>a[3]),used=new Set(),o=[];
+  for(const k of [1,2]){const a=onePer(mineL.filter(x=>x.a[3]===k),4,used);o.push(...a,...onePer(rest.filter(x=>x.a[3]===k),4-a.length,used))}
+  startTalk(shuffle(o),true);
+}
+async function playTo(src,end){
+  const p=play(src),my=seq;let id;
+  const hit=new Promise(ok=>{id=setInterval(()=>{if(my!==seq)ok(false);else if(au.currentTime>=end){au.pause();ok(true)}},25)});
+  const r=await Promise.race([p,hit]);clearInterval(id);return r&&my===seq;
+}
+function playFrom(t){
+  hush();const my=seq;au.currentTime=t;
+  return new Promise(ok=>{const f=()=>{au.onended=au.onerror=null;if(stopWait===f)stopWait=null;ok(my===seq)};stopWait=f;au.onended=au.onerror=f;const p=au.play();if(p)p.catch(f)});
+}
+function talkLook(s){
+  tst=s;$('ox').hidden=!isOx;$('tell').hidden=isOx||s==='done';$('tnext').hidden=s!=='done';
+  $('tell').disabled=s!=='wait';for(const b of [$('oyes'),$('ono')])b.disabled=s!=='wait';
+  $('trep').disabled=s==='tell';
+}
+async function nextTalk(){
+  const my=quizOn;if(!my)return;
+  if(ti>=tq.length){hush();pop(isOx?`${tq.length}문제 끝! ${tright}개를 맞혔어요`:`퀴즈쇼 끝! 별 ${tright}개를 모았어요`,quit);return}
+  tcur=tq[ti];tdata=null;talkLook('ask');$('oyes').className=$('ono').className='';$('tmsg').textContent='잘 들어 보세요';
+  $('pos').textContent=`${isOx?'맞아! 아니야!':'퀴즈쇼'}  ${ti+1} / ${tq.length}`;
+  const d=await getData(tcur.m.n);if(my!==quizOn||!d)return;
+  await drawCard($('tcv'),tcur.m,d,true);if(my!==quizOn)return;
+  tdata=d;note('v',tcur.m.n);askIt();
+}
+async function askIt(){
+  if(!tdata||tst==='tell')return;const my=quizOn,q=tcur,again=tst==='done';
+  if(!again){talkLook('ask');$('tmsg').textContent='잘 들어 보세요'}
+  await playTo(tdata.s[q.a[0]],q.a[1]);
+  if(my!==quizOn||q!==tcur||again||tst!=='ask')return;
+  talkLook('wait');$('tmsg').textContent=isOx?'맞을까요, 아닐까요?':'말로 대답해 보세요!';
+}
+async function tellIt(pick){
+  if(tst!=='wait'||!tdata)return;const my=quizOn,q=tcur;talkLook('tell');
+  const good=!isOx||pick===q.a[3];
+  if(isOx){note(good?'xo':'xn',q.m.n);$(q.a[3]===1?'oyes':'ono').className='yes';if(!good)$(pick===1?'oyes':'ono').className='no'}else note('s',q.m.n);
+  if(good){tright++;$('stars').children[ti].className='on'}
+  $('tmsg').textContent=isOx?(good?'⭐ 맞았어요!':'대답을 들어 볼까요?'):'카드의 대답이에요';
+  const p=playFrom(q.a[2]);await drawCard($('tcv'),q.m,tdata,false);await p;
+  if(my!==quizOn||q!==tcur)return;
+  talkLook('done');if(!isOx)$('tmsg').textContent='⭐ 잘 대답했어요!';
+}
+$('tell').onclick=$('tcard').onclick=()=>{if(isOx||tst==='done'){if(tst!=='tell'&&tst!=='ask')askIt();return}tellIt(0)};
+$('oyes').onclick=()=>tellIt(1);$('ono').onclick=()=>tellIt(2);
+$('trep').onclick=()=>{if(tst!=='ask')askIt()};
+$('tnext').onclick=()=>{if(tst!=='done')return;tst='';ti++;nextTalk()};
 
 /* ---- 부모 ---- */
 let gt=0,gate=null;

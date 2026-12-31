@@ -72,6 +72,25 @@ main{padding:8px 24px calc(28px + env(safe-area-inset-bottom));max-width:1180px;
 .opt canvas{display:block;width:100%;border-radius:18px}
 .opt.no{opacity:.35}
 .opt.yes{box-shadow:0 0 0 9px var(--star)}
+.lv.s{grid-column:1/-1;background:var(--star);color:var(--ink)}
+.today:disabled{opacity:.4}
+.today>i{flex:none;width:76px;height:76px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:800 40px/1 inherit;font-style:normal;font-size:40px;font-weight:800;color:#fff}
+.o{background:#1d8f5a}.x{background:#d83a56}
+#talk{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:12px 24px calc(18px + env(safe-area-inset-bottom))}
+#stars{display:flex;gap:10px}
+#stars i{width:34px;height:34px;background:var(--soft);clip-path:polygon(50% 2%,63% 35%,98% 38%,71% 60%,80% 95%,50% 76%,20% 95%,29% 60%,2% 38%,37% 35%)}
+#stars i.on{background:var(--star)}
+#tcard{width:min(100%,820px,calc((100dvh - 370px)*2.198));background:#fff;border-radius:28px;padding:10px}
+#tcv{display:block;width:100%;border-radius:20px}
+#tmsg{font-size:21px;font-weight:800;min-height:30px}
+.tb{display:flex;justify-content:center;align-items:center;gap:18px;flex-wrap:wrap;min-height:96px}
+.tb .go{margin:0;height:80px;border-radius:40px;font-size:22px;padding:0 34px}
+.tb :disabled{opacity:.35}
+#ox{display:flex;gap:18px}
+#ox button{height:92px;min-width:170px;padding:0 24px;border-radius:30px;color:#fff;font-weight:800;font-size:24px}
+#ox b{font-size:36px;margin-right:10px;vertical-align:-3px}
+#oyes{background:#1d8f5a}#ono{background:#d83a56}
+#ox .yes{opacity:1;box-shadow:0 0 0 8px var(--star)}
 #pop{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:#2b2459cc}
 #pop.on{display:flex}
 #pop div{background:#fff;border-radius:34px;padding:34px 44px;text-align:center;font-size:24px;font-weight:800;max-width:90vw}
@@ -120,6 +139,7 @@ progress{width:100%;height:18px;accent-color:var(--act)}
 <div class="foot"><button id="mic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="mict">따라 말하기</span></button><button class="pill" id="again" hidden>내 목소리 다시 듣기</button><span id="msg" aria-live="polite"></span></div>
 </div>
 <div id="quiz" hidden><button id="hear">다시 듣기</button><div id="opts"></div></div>
+<div id="talk" hidden><div id="stars" aria-hidden="true"></div><button id="tcard" aria-label="질문 카드"><canvas id="tcv"></canvas></button><div id="tmsg" aria-live="polite"></div><div class="tb"><button class="pill" id="trep">질문 다시 듣기</button><button class="go" id="tell">대답 들어 보기</button><div id="ox"><button id="oyes"><b>O</b>맞아!</button><button id="ono"><b>X</b>아니야!</button></div><button class="go" id="tnext">다음 문제 →</button></div></div>
 </section>
 <div id="pop"><div><svg viewBox="0 0 100 100"><path d="M50 6c7 0 10 9 16 12s16-1 20 5-3 14-3 21 9 13 7 20-12 6-17 11-5 16-12 18-10-6-18-6-13 7-20 4-4-13-8-19-14-8-14-15 9-10 12-16-2-16 4-20 13 3 20 0S43 6 50 6z" fill="#ffb52e"/><circle cx="38" cy="46" r="4.5" fill="#2b2459"/><circle cx="62" cy="46" r="4.5" fill="#2b2459"/><path d="M35 58c8 12 22 12 30 0" fill="none" stroke="#2b2459" stroke-width="5" stroke-linecap="round"/></svg><span id="popt"></span><br><button class="go" id="popb">좋아요</button></div></div>
 <div id="sheet"><header><button class="pill" id="shut">← 닫기</button><h1>부모 설정</h1></header><main>
@@ -129,6 +149,7 @@ progress{width:100%;height:18px;accent-color:var(--act)}
 <div class="panel"><h3>소리 확인</h3>켜 두면 카드 화면에 "소리가 이상해요" 버튼이 나와요. 누른 카드 번호가 여기에 모여요.<br><button class="pill" id="chk" style="background:var(--soft);margin:10px 0"></button><div id="flags"></div><button class="bad" id="fclr">표시 모두 지우기</button></div>
 </main></div>
 <div id="gate" role="dialog" aria-modal="true" aria-label="부모 확인"><div>부모님만 들어갈 수 있어요<div id="q" aria-live="polite"></div><div id="keys"></div><button class="pill" id="gout">닫기</button></div></div>
+<script src="qa.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
