@@ -129,6 +129,7 @@ progress{width:100%;height:18px;accent-color:var(--act)}
 </style>
 </head>
 <body>
+<div id="trial" hidden style="position:fixed;left:50%;transform:translateX(-50%);top:calc(4px + env(safe-area-inset-top));z-index:99;pointer-events:none;background:#2b2459;color:#fff;font-size:13px;font-weight:700;padding:4px 14px;border-radius:99px;white-space:nowrap">엄마 테스트 중 · 기록 안 남아요</div>
 <header><button class="pill" id="back" hidden>← 뒤로</button><h1 id="title">우리집 카드놀이</h1><button class="pill" id="hold" aria-label="부모 설정, 꾹 누르기"><i></i><em>부모</em></button></header>
 <main id="main"></main>
 <section id="stage">
@@ -143,6 +144,7 @@ progress{width:100%;height:18px;accent-color:var(--act)}
 </section>
 <div id="pop"><div><svg viewBox="0 0 100 100"><path d="M50 6c7 0 10 9 16 12s16-1 20 5-3 14-3 21 9 13 7 20-12 6-17 11-5 16-12 18-10-6-18-6-13 7-20 4-4-13-8-19-14-8-14-15 9-10 12-16-2-16 4-20 13 3 20 0S43 6 50 6z" fill="#ffb52e"/><circle cx="38" cy="46" r="4.5" fill="#2b2459"/><circle cx="62" cy="46" r="4.5" fill="#2b2459"/><path d="M35 58c8 12 22 12 30 0" fill="none" stroke="#2b2459" stroke-width="5" stroke-linecap="round"/></svg><span id="popt"></span><br><button class="go" id="popb">좋아요</button></div></div>
 <div id="sheet"><header><button class="pill" id="shut">← 닫기</button><h1>부모 설정</h1></header><main>
+<div class="panel"><h3>엄마 테스트 모드</h3>켜 두면 카드를 보거나 놀이를 해도 학습 이력과 도장에 남지 않아요. 끄거나 앱을 완전히 껐다 켜면 원래 기록으로 돌아와요.<br><button class="pill" id="try" style="background:var(--soft);margin:10px 0 0"></button></div>
 <div class="panel"><h3>학습 이력</h3><div id="hist"></div></div>
 <div class="panel"><h3>카드 담기</h3><b>카드묶음_….cards</b> 파일을 골라 주세요. 여러 개를 한꺼번에 골라도 돼요. 담는 동안 화면을 켜 두세요.<br><button class="go" id="add">카드 파일 고르기</button><input type="file" id="file" multiple hidden><div id="prog" aria-live="polite"></div></div>
 <div class="panel"><h3>담긴 카드</h3><div id="info"></div><button class="bad" id="wipe">카드 모두 지우기</button></div>

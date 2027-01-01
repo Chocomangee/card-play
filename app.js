@@ -2,8 +2,10 @@
 const $=i=>document.getElementById(i);
 const DECKS=[{k:'블루',a:1,z:182,c:'#2f6fdb',t:'#fff'},{k:'그린',a:183,z:330,c:'#14804a',t:'#fff'},{k:'라임',a:331,z:406,c:'#a8d63f',t:'#2b2459'},{k:'옐로',a:407,z:999,c:'#ffcf33',t:'#2b2459'}];
 const deckOf=n=>DECKS.find(d=>n>=d.a&&n<=d.z);
-const save=(k,v)=>localStorage.setItem('cardplay.'+k,JSON.stringify(v));
-const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem('cardplay.'+k));return v===null?d:v}catch{return d}};
+/* 엄마 테스트 모드: 학습 기록은 임시로만 두고, 끄거나 앱을 다시 켜면 버려요 */
+let trial=null;const KEEP=['check','flags'];
+const save=(k,v)=>{const s=JSON.stringify(v);if(trial&&!KEEP.includes(k))trial.set(k,s);else localStorage.setItem('cardplay.'+k,s)};
+const load=(k,d)=>{try{const v=JSON.parse(trial&&trial.has(k)?trial.get(k):localStorage.getItem('cardplay.'+k));return v===null?d:v}catch{return d}};
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const dayKey=()=>{const d=new Date();return [d.getFullYear(),d.getMonth()+1,d.getDate()].join('-')};
 
@@ -298,11 +300,13 @@ async function sheet(){
   if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();t+=`<br>쓰는 공간 약 ${Math.round((e.usage||0)/1048576)}MB`}
   $('info').innerHTML=t;$('wipe').hidden=!meta.size;$('wipe').textContent='카드 모두 지우기';wipeSure=false;
   $('chk').textContent=load('check',false)?'켜짐 (누르면 꺼요)':'꺼짐 (누르면 켜요)';
+  $('try').textContent=trial?'켜짐 (누르면 꺼요)':'꺼짐 (누르면 켜요)';
   history();
   const f=load('flags',[]).sort((a,b)=>a-b);$('flags').textContent=f.length?'표시한 카드: '+f.map(n=>n+'번').join(', '):'표시한 카드가 없어요.';$('fclr').hidden=!f.length;
 }
 $('shut').onclick=()=>{if(adding)return;$('sheet').classList.remove('on');deck?levels(deck):home()};
 $('chk').onclick=()=>{save('check',!load('check',false));sheet()};
+$('try').onclick=()=>{trial=trial?null:new Map();$('trial').hidden=!trial;sheet()};
 $('fclr').onclick=()=>{save('flags',[]);sheet()};
 let wipeSure=false,adding=false;
 $('wipe').onclick=async()=>{
