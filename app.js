@@ -329,4 +329,4 @@ $('file').onchange=async()=>{
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stopRec(true);hush()}});
 (async()=>{try{db=await openDb();await loadMeta();home()}catch{$('main').innerHTML='<div class="note">저장소를 열 수 없어요. 사파리의 개인정보 보호 모드를 꺼 주세요.</div>'}
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})})();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{})})();
