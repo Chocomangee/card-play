@@ -1,4 +1,4 @@
-const C='cardplay-v2',F=['./','index.html','app.js','qa.js','manifest.json','icon.png'];
+const C='cardplay-v3',F=['./','index.html','app.js','qa.js','manifest.json','icon.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C&&x.startsWith('cardplay-')).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;

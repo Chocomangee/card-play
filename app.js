@@ -27,7 +27,7 @@ async function addPack(file,tick){
     const buf=await file.slice(base+o,base+le[0]+le[1]).arrayBuffer();
     const cut=([a,l])=>buf.slice(a-o,a-o+l);
     const t=db.transaction(['meta','data'],'readwrite'),w=done(t);
-    for(const c of g){t.objectStore('meta').put({n:c.n,l:c.l,w:c.w,b:c.b,c:c.s.length});t.objectStore('data').put({n:c.n,i:cut(c.i),s:c.s.map(cut)})}
+    for(const c of g){t.objectStore('meta').put({n:c.n,l:c.l,w:c.w,b:c.b,c:c.s.length,v:c.v||0});t.objectStore('data').put({n:c.n,i:cut(c.i),s:c.s.map(cut)})}
     await w;tick(Math.min(i+8,cards.length),cards.length);
   }
   return cards.length;
@@ -223,7 +223,7 @@ async function nextQ(){
 $('hear').onclick=()=>{if(ansData&&!locked)play(ansData.s[0])};
 
 /* ---- 질문 놀이: 질문 뒤에서 소리를 멈추고, 대답한 다음 이어서 들려줘요 ---- */
-const asks=(cs,f)=>cs.flatMap(m=>(QA[m.n]||[]).filter(a=>a[0]<m.c&&f(a)).map(a=>({m,a})));
+const asks=(cs,f)=>cs.flatMap(m=>((m.v&&QN[m.n])||QA[m.n]||[]).filter(a=>a[0]<m.c&&f(a)).map(a=>({m,a})));
 const onePer=(l,n,used=new Set())=>{const o=[];for(const x of shuffle(l)){if(o.length>=n)break;if(used.has(x.m.n))continue;used.add(x.m.n);o.push(x)}return o};
 const showList=cs=>asks(cs,()=>true);
 const oxList=d=>asks([...meta.values()].filter(m=>deckOf(m.n)===d),a=>a[3]);
